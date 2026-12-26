@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUT Microgrid PM Command Center v2.0 — Enterprise CPM, PERT, Monte Carlo & EVM</title>
+<style>
+  :root {
+    --bg: #070d1a;
+    --bg2: #0f172a;
+    --surface: #111c33;
+    --surface2: #172540;
+    --border: rgba(148,163,184,0.18);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --teal: #14b8a6;
+    --teal-soft: rgba(20,184,166,0.16);
+    --coral: #fb7185;
+    --coral-solid: #e11d48;
+    --coral-soft: rgba(225,29,72,0.16);
+    --blue: #60a5fa;
+    --blue-solid: #2563eb;
+    --blue-soft: rgba(37,99,235,0.16);
+    --amber: #fbbf24;
+    --amber-soft: rgba(217,119,6,0.16);
+    --green: #34d399;
+    --shadow: 0 12px 30px rgba(0,0,0,0.35);
+    --svg-bg: #0b1426;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg2: #e2e8f0;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --teal: #0d9488;
+    --teal-soft: rgba(13,148,136,0.12);
+    --coral: #e11d48;
+    --coral-soft: rgba(225,29,72,0.11);
+    --blue: #2563eb;
+    --blue-soft: rgba(37,99,235,0.11);
+    --amber: #d97706;
+    --amber-soft: rgba(217,119,6,0.12);
+    --green: #059669;
+    --shadow: 0 8px 20px rgba(15,23,42,0.08);
+    --svg-bg: #f8fafc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; transition: background 0.25s, color 0.25s; }
+
+  /* Sidebar */
+  aside {
+    width: 248px; min-width: 248px; background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 14px; position: sticky; top: 0; height: 100vh; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .brand-logo {
+    width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #0d9488, #2563eb);
+    display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 1rem;
+    box-shadow: 0 4px 14px rgba(13,148,136,0.45);
+  }
+  .brand h2 { font-size: 0.94rem; font-weight: 800; line-height: 1.15; }
+  .brand span { font-size: 0.72rem; color: var(--teal); font-weight: 700; letter-spacing: 0.3px; }
+  .nav-btn {
+    width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 5px; transition: all 0.16s;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--teal-soft); border-color: rgba(20,184,166,0.4); color: var(--teal); font-weight: 700; }
+  .side-footer { margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .theme-btn {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .mini-meta { font-size: 0.71rem; color: var(--muted); text-align: center; line-height: 1.35; }
+
+  /* Main Area */
+  main { flex: 1; padding: 18px 22px 32px; max-width: calc(100vw - 248px); }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+  }
+  .topbar h1 { font-size: 1.32rem; font-weight: 800; letter-spacing: -0.2px; }
+  .topbar p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .btn {
+    padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.15s;
+  }
+  .btn:hover { background: var(--surface2); transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(135deg, #0d9488, #0f766e); border-color: #14b8a6; color: #fff; }
+  .btn.danger { background: var(--coral-solid); border-color: var(--coral); color: #fff; }
+  .btn.blue { background: var(--blue-solid); border-color: var(--blue); color: #fff; }
+  .btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 13px 15px;
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--teal); }
+  .kpi.crit::before { background: var(--coral-solid); }
+  .kpi.blue::before { background: var(--blue-solid); }
+  .kpi.amber::before { background: var(--amber); }
+  .kpi .kval { font-size: 1.48rem; font-weight: 900; color: var(--text); }
+  .kpi.crit .kval { color: var(--coral); }
+  .kpi.blue .kval { color: var(--blue); }
+  .kpi.amber .kval { color: var(--amber); }
+  .kpi .klbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-top: 3px; letter-spacing: 0.35px; }
+
+  .tab-pane { display: none; animation: fadeIn 0.22s ease; }
+  .tab-pane.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .card-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .card-hdr h3 { font-size: 0.96rem; font-weight: 800; }
+  .pill { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); }
+  .pill.crit { background: var(--coral-soft); color: var(--coral); }
+  .pill.blue { background: var(--blue-soft); color: var(--blue); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 345px; gap: 14px; }
+  .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+  /* SVG Network */
+  .svg-wrap { background: var(--svg-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
+  svg#netSvg { width: 100%; height: 470px; display: block; }
+  .node-g { cursor: pointer; transition: filter 0.15s; }
+  .node-g:hover { filter: brightness(1.1); }
+
+  /* Sliders */
+  .slider-list { max-height: 470px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  .s-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .s-item.crit { background: var(--coral-soft); border-color: rgba(225,29,72,0.45); }
+  .s-item.selected { outline: 2px solid var(--teal); }
+  .s-top { display: flex; justify-content: space-between; font-size: 0.79rem; font-weight: 700; margin-bottom: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--teal); cursor: pointer; }
+  .s-item.crit input[type=range] { accent-color: var(--coral-solid); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 0.80rem; }
+  th { background: var(--bg2); color: var(--text); padding: 9px 6px; font-weight: 800; border-bottom: 2px solid var(--border); text-align: center; }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: center; font-weight: 600; }
+  tr.crit-row { background: var(--coral-soft); color: var(--coral); }
+  tr:hover td { background: rgba(148,163,184,0.06); }
+
+  /* Inspector Bar */
+  .inspector {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; margin-top: 12px;
+  }
+  .insp-cell .lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .insp-cell .val { font-size: 0.9rem; font-weight: 800; margin-top: 2px; }
+
+  /* Canvas charts */
+  canvas { width: 100%; height: 300px; display: block; border-radius: 10px; background: var(--svg-bg); border: 1px solid var(--border); }
+
+  /* Gantt & Heatmap */
+  .gantt-row { display: flex; align-items: center; margin-bottom: 7px; font-size: 0.78rem; }
+  .gantt-lbl { width: 220px; min-width: 220px; font-weight: 700; padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gantt-track { flex: 1; height: 22px; background: var(--surface2); border-radius: 5px; position: relative; border: 1px solid var(--border); }
+  .gantt-bar { position: absolute; height: 100%; border-radius: 4px; color: #fff; font-size: 0.71rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .gantt-slack { position: absolute; height: 56%; top: 22%; border: 1.5px dashed var(--muted); background: rgba(148,163,184,0.2); border-radius: 3px; }
+  .status-line { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--amber); z-index: 5; pointer-events: none; }
+
+  .hm-cell { padding: 8px; border-radius: 6px; font-weight: 800; font-size: 0.78rem; }
+  .raci-badge { display: inline-flex; width: 28px; height: 28px; border-radius: 7px; align-items: center; justify-content: center; font-weight: 900; font-size: 0.8rem; }
+  .raci-R { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal); }
+  .raci-A { background: var(--coral-soft); color: var(--coral); border: 1px solid var(--coral); }
+  .raci-C { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue); }
+  .raci-I { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Criticality Index bars */
+  .ci-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 0.79rem; }
+  .ci-name { width: 170px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-track { flex: 1; height: 15px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .ci-fill { height: 100%; border-radius: 99px; transition: width 0.35s; }
+  .ci-pct { width: 48px; text-align: right; font-weight: 800; }
+
+  /* WBS Interactive Tree */
+  .wbs-root {
+    max-width: 560px; margin: 0 auto 18px; background: linear-gradient(135deg, rgba(13,148,136,0.22), rgba(37,99,235,0.22));
+    border: 2px solid var(--teal); border-radius: 13px; padding: 13px 18px; text-align: center; box-shadow: var(--shadow);
+  }
+  .wbs-root h4 { font-size: 0.98rem; font-weight: 900; color: var(--text); }
+  .wbs-root .wbs-meta { font-size: 0.78rem; color: var(--teal); font-weight: 700; margin-top: 4px; }
+  .wbs-stem { width: 2px; height: 18px; background: var(--border); margin: -18px auto 0; }
+  .wbs-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; position: relative; padding-top: 14px;
+    border-top: 2px solid var(--border);
+  }
+  .wbs-phase { display: flex; flex-direction: column; gap: 9px; }
+  .wbs-ph-box {
+    border-radius: 11px; padding: 10px 11px; border: 1.5px solid var(--border); background: var(--surface2);
+    text-align: center; box-shadow: var(--shadow);
+  }
+  .wbs-ph-box.crit { border-color: var(--coral); background: var(--coral-soft); }
+  .wbs-ph-box.p1 { border-color: var(--teal); background: var(--teal-soft); }
+  .wbs-ph-box.p3 { border-color: var(--blue); background: var(--blue-soft); }
+  .wbs-ph-title { font-size: 0.82rem; font-weight: 900; color: var(--text); }
+  .wbs-ph-sub { font-size: 0.71rem; color: var(--muted); font-weight: 700; margin-top: 3px; }
+  .wbs-wp {
+    border-radius: 10px; padding: 9px 10px; border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; transition: all 0.16s; position: relative;
+  }
+  .wbs-wp:hover { transform: translateY(-2px); border-color: var(--teal); }
+  .wbs-wp.crit { border-left: 4px solid var(--coral-solid); background: var(--coral-soft); }
+  .wbs-wp.p1 { border-left: 4px solid var(--teal); }
+  .wbs-wp.p3 { border-left: 4px solid var(--blue-solid); }
+  .wbs-wp.shared { border-left: 4px solid var(--muted); }
+  .wbs-wp.selected { outline: 2px solid var(--amber); }
+  .wbs-wp.dimmed { opacity: 0.28; }
+  .wbs-wp-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.71rem; font-weight: 800; color: var(--muted); }
+  .wbs-wp-name { font-size: 0.79rem; font-weight: 800; color: var(--text); margin: 3px 0; line-height: 1.25; }
+  .wbs-wp-bot { display: flex; justify-content: space-between; font-size: 0.71rem; font-weight: 700; color: var(--muted); }
+  .wbs-ms {
+    border-radius: 8px; padding: 6px 9px; border: 1px dashed var(--amber); background: var(--amber-soft);
+    font-size: 0.72rem; font-weight: 800; color: var(--amber); text-align: center;
+  }
+  @media (max-width: 1120px) { .wbs-grid { grid-template-columns: 1fr; border-top: none; padding-top: 0; } }
+
+  @media print {
+    aside, .top-actions, .toolbar-hide { display: none !important; }
+    main { max-width: 100%; padding: 0; }
+    .tab-pane { display: block !important; page-break-after: always; }
+    body { background: #fff; color: #000; }
+  }
+  @media (max-width: 1120px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-equal, .grid-3 { grid-template-columns: 1fr; }
+    aside { width: 68px; min-width: 68px; }
+    .brand-txt, .nav-txt, .mini-meta { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <div class="brand-logo">SUT</div>
+    <div class="brand-txt">
+      <h2>Microgrid PM Pro</h2>
+      <span>ENTERPRISE v2.0</span>
+    </div>
+  </div>
+
+  <button class="nav-btn active" onclick="switchTab('overview', this)"><span>⚡</span><span class="nav-txt">Command & AON Network</span></button>
+  <button class="nav-btn" onclick="switchTab('wbs', this)"><span>🌳</span><span class="nav-txt">WBS Hierarchy</span></button>
+  <button class="nav-btn" onclick="switchTab('montecarlo', this)"><span>🎲</span><span class="nav-txt">Monte Carlo Risk (10k)</span></button>
+  <button class="nav-btn" onclick="switchTab('crashing', this)"><span>🚀</span><span class="nav-txt">Crashing Optimizer</span></button>
+  <button class="nav-btn" onclick="switchTab('gantt', this)"><span>📊</span><span class="nav-txt">Gantt & Resource Map</span></button>
+  <button class="nav-btn" onclick="switchTab('evm', this)"><span>💰</span><span class="nav-txt">EVM Cost Cockpit</span></button>
+  <button class="nav-btn" onclick="switchTab('raci', this)"><span>👥</span><span class="nav-txt">RACI & Export Hub</span></button>
+
+  <div class="side-footer">
+    <button class="theme-btn" onclick="toggleTheme()">
+      <span class="nav-txt">Theme Mode</span><span id="themeIcon">☀️ Light</span>
+    </button>
+    <div class="mini-meta">Elsewedy Univ. of Tech<br>HUM431 • Team SUT (8)</div>
+  </div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>SUT Solar-AI EV Fast-Charging Microgrid — PM Command Center</h1>
+      <p>Interactive CPM Engine • 10,000-Run Beta-PERT Monte Carlo • Optimal Schedule Crashing • Earned Value Cockpit</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" onclick="applyPreset('base')">↺ Baseline (25d)</button>
+      <button class="btn" onclick="applyPreset('solar')">Solar +3d</button>
+      <button class="btn" onclick="applyPreset('app')">App +5d (Flip!)</button>
+      <button class="btn danger" onclick="applyPreset('hv')">HV Rock +2d</button>
+      <button class="btn blue" onclick="exportMSProjectXML()">⬇ Export MS Project (.XML)</button>
+      <button class="btn primary" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Global Live KPIs -->
+  <div class="kpi-row">
+    <div class="kpi crit">
+      <div class="kval" id="kpiDur">25 Days</div>
+      <div class="klbl">Project Duration</div>
+    </div>
+    <div class="kpi crit">
+      <div class="kval" id="kpiCrit" style="font-size:1.05rem; margin-top:4px;">A → C → F → I → J</div>
+      <div class="klbl">Active Critical Path(s)</div>
+    </div>
+    <div class="kpi">
+      <div class="kval" id="kpiSaved">47.9%</div>
+      <div class="klbl">Parallel Time Saved</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kval" id="kpiProb">87.5%</div>
+      <div class="klbl" id="kpiProbLbl">PERT Prob (≤ 28d)</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kval" id="kpiCost">$110,000</div>
+      <div class="klbl">Direct Cost Baseline</div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 1: COMMAND & AON ==================== -->
+  <section id="tab-overview" class="tab-pane active">
+    <div class="card">
+      <div class="card-hdr">
+        <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center;">
+          <h3>Interactive AON Network Diagram</h3>
+          <button class="btn active" id="m-full" onclick="setNetMode('full')">Full CPM</button>
+          <button class="btn" id="m-fwd" onclick="setNetMode('fwd')">Forward (MAX)</button>
+          <button class="btn" id="m-bwd" onclick="setNetMode('bwd')">Backward (MIN)</button>
+          <button class="btn" id="m-p1" onclick="setNetMode('p1')">Path 1 (Solar)</button>
+          <button class="btn" id="m-p2" onclick="setNetMode('p2')">Path 2 (HV)</button>
+          <button class="btn" id="m-p3" onclick="setNetMode('p3')">Path 3 (AI/IoT)</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:0.78rem; font-weight:700;">Deadline: <span id="dlLbl" style="color:var(--blue)">28</span>d</span>
+          <input type="range" id="dlSlider" min="18" max="36" value="28" style="width:110px;" oninput="refreshAll()">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="svg-wrap">
+            <svg id="netSvg" viewBox="0 0 1120 470"></svg>
+          </div>
+          <!-- Click-to-inspect Node Drawer -->
+          <div class="inspector" id="nodeInspector"></div>
+        </div>
+
+        <div class="slider-list" id="sliderList"></div>
+      </div>
+    </div>
+
+    <div class="grid-equal">
+      <div class="card">
+        <div class="card-hdr"><h3>Live Schedule & Total Slack Table</h3><span class="pill" id="tableBadge">10 Activities</span></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>ID</th><th>Activity</th><th>Dur</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>Slack</th><th>Status</th></tr></thead>
+            <tbody id="cpmBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><h3>Three Engineering Paths Comparison</h3><span class="pill blue">Z-Score Analytics</span></div>
+        <div id="pathsCards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: WBS HIERARCHY ==================== -->
+  <section id="tab-wbs" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>🌳 Interactive Work Breakdown Structure (WBS) — 5 Phases & 10 Work Packages</h3>
+          <p style="font-size:0.79rem; color:var(--muted);">Click any Work Package to inspect scope, cost & PERT metrics. Budgets and durations update live with every schedule change.</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button class="btn active" id="wbs-all" onclick="setWbsFilter('all')">All Phases</button>
+          <button class="btn" id="wbs-crit" onclick="setWbsFilter('crit')">Critical Only</button>
+          <button class="btn" id="wbs-par" onclick="setWbsFilter('par')">Parallel Tracks (P1–P3)</button>
+        </div>
+      </div>
+
+      <div id="wbsTree"></div>
+      <div class="inspector" id="wbsInspector"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <h3>WBS Phase Cost & Duration Roll-Up</h3>
+        <span class="pill">BAC = $110,000 + $11,000 Contingency (10%)</span>
+      </div>
+      <div style="overflow-x:auto;" id="wbsSummaryTable"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: MONTE CARLO ==================== -->
+  <section id="tab-montecarlo" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>🎲 10,000-Iteration Beta-PERT Monte Carlo Risk Simulation</h3>
+          <p style="font-size:0.79rem; color:var(--muted);">Samples every activity from its true asymmetric Beta-PERT distribution (O, ML, P) across 10,000 simulated project futures.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <label style="font-size:0.8rem; font-weight:700;">Runs:</label>
+          <select id="mcRuns" class="btn" onchange="runMonteCarlo()">
+            <option value="2000">2,000</option>
+            <option value="10000" selected>10,000</option>
+            <option value="25000">25,000</option>
+          </select>
+          <button class="btn primary" onclick="runMonteCarlo()">↻ Re-Run Simulation</button>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="kpi"><div class="kval" id="mcP50">—</div><div class="klbl">P50 Median Duration</div></div>
+        <div class="kpi blue"><div class="kval" id="mcP80">—</div><div class="klbl">P80 Confidence Finish</div></div>
+        <div class="kpi crit"><div class="kval" id="mcP90">—</div><div class="klbl">P90 Executive Commitment</div></div>
+      </div>
+      <div class="grid-equal">
+        <div>
+          <h4 style="font-size:0.86rem; margin-bottom:8px;">Simulated Duration Histogram & Cumulative S-Curve</h4>
+          <canvas id="mcCanvas" width="640" height="310"></canvas>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:8px;" id="mcCompare"></div>
+        </div>
+        <div>
+          <h4 style="font-size:0.86rem; margin-bottom:8px;">Activity Criticality Index (% of Runs on Critical Path)</h4>
+          <div id="ciBars" style="padding:10px; background:var(--svg-bg); border:1px solid var(--border); border-radius:10px; min-height:310px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: CRASHING OPTIMIZER ==================== -->
+  <section id="tab-crashing" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>🚀 Optimal Schedule Crashing (Time–Cost Tradeoff Engine)</h3>
+          <p style="font-size:0.79rem; color:var(--muted);">Automatically crashes the cheapest task on the active Critical Path(s) while balancing indirect overhead ($2,200/day).</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn primary" onclick="autoCrashOneDay()">⚡ Auto-Crash 1 Optimal Day</button>
+          <button class="btn" onclick="resetCrashes()">↺ Reset Crashes</button>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="kpi crit"><div class="kval" id="crDur">25d</div><div class="klbl">Current Crashed Duration</div></div>
+        <div class="kpi amber"><div class="kval" id="crDirect">$110,000</div><div class="klbl">Direct Cost (Base + Crash)</div></div>
+        <div class="kpi blue"><div class="kval" id="crTotal">$165,000</div><div class="klbl">Total Cost (Direct + $2.2k/d OH)</div></div>
+      </div>
+      <div class="grid-equal">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>ID</th><th>Activity</th><th>Cur / Min</th><th>Crash $/d</th><th>Crashed</th><th>Action</th></tr></thead>
+            <tbody id="crashBody"></tbody>
+          </table>
+        </div>
+        <div>
+          <h4 style="font-size:0.86rem; margin-bottom:8px;">Time–Cost Tradeoff Curve (Optimal Total Cost Point)</h4>
+          <canvas id="crashCanvas" width="640" height="310"></canvas>
+          <div id="crashLog" style="font-size:0.78rem; color:var(--muted); margin-top:8px;">Click <b>Auto-Crash 1 Optimal Day</b> to compress the schedule step by step.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: GANTT & RESOURCES ==================== -->
+  <section id="tab-gantt" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <h3>📊 Dynamic Gantt Chart, Milestones & Status Line</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <label style="font-size:0.8rem; font-weight:700;">Status Line: Day <span id="stLineLbl" style="color:var(--amber)">12</span></label>
+          <input type="range" id="stLineSlider" min="1" max="25" value="12" style="width:120px;" oninput="renderGanttAndHeatmap()">
+        </div>
+      </div>
+      <div id="ganttChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><h3>Weekly Resource Load Heatmap (5 Working Weeks — Crew Utilization %)</h3><span class="pill amber">8 Resource Pools</span></div>
+      <div style="overflow-x:auto;" id="heatmapBox"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: EVM COCKPIT ==================== -->
+  <section id="tab-evm" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3>💰 Earned Value Management (EVM) Cockpit — HUM431 Equations</h3>
+          <p style="font-size:0.79rem; color:var(--muted);">Interactive checkpoint control using Lecture 2 / Lab 3 exact formulas (SV & SPI in % points, CV/CPI/TCPI in USD).</p>
+        </div>
+        <span class="pill" id="evmBadge">ON TRACK & UNDER BUDGET</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <canvas id="evmCanvas" width="760" height="320"></canvas>
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="kpi"><div class="kval" id="evmSPI">1.10</div><div class="klbl" id="evmSV">SV = +5%</div></div>
+            <div class="kpi blue"><div class="kval" id="evmCPI">1.04</div><div class="klbl" id="evmCV">CV = +$2,500</div></div>
+            <div class="kpi amber"><div class="kval" id="evmTCPI">0.96</div><div class="klbl" id="evmEAC">EAC = $105,435</div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:0; background:var(--surface2);">
+          <h4 style="margin-bottom:12px; font-size:0.9rem;">Adjust Checkpoint Telemetry</h4>
+          <div class="s-item" style="margin-bottom:9px;">
+            <div class="s-top"><span>Status Day</span><span id="evDayVal">Day 12</span></div>
+            <input type="range" id="evDay" min="2" max="24" value="12" oninput="renderEVM()">
+          </div>
+          <div class="s-item" style="margin-bottom:9px;">
+            <div class="s-top"><span>Planned Completion %</span><span id="evPVal">50%</span></div>
+            <input type="range" id="evP" min="10" max="100" value="50" oninput="renderEVM()">
+          </div>
+          <div class="s-item" style="margin-bottom:9px;">
+            <div class="s-top"><span>Actual Completion %</span><span id="evAVal">55%</span></div>
+            <input type="range" id="evA" min="5" max="100" value="55" oninput="renderEVM()">
+          </div>
+          <div class="s-item" style="margin-bottom:9px;">
+            <div class="s-top"><span>Actual Cost Incurred (AC)</span><span id="evACVal">$58,000</span></div>
+            <input type="range" id="evAC" min="10000" max="130000" step="1000" value="58000" oninput="renderEVM()">
+          </div>
+          <div class="s-item">
+            <div class="s-top"><span>Cost to Finish (ETC)</span><span id="evETCVal">$50,000</span></div>
+            <input type="range" id="evETC" min="5000" max="100000" step="1000" value="50000" oninput="renderEVM()">
+          </div>
+          <div style="margin-top:12px; font-size:0.78rem; color:var(--muted); line-height:1.5;" id="evmSummary"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: RACI & EXPORT HUB ==================== -->
+  <section id="tab-raci" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <h3>👥 Team RACI Responsibility Matrix — HUM431 SUT Team (8 Members)</h3>
+        <div style="display:flex; gap:6px;">
+          <span class="pill">R = Responsible</span>
+          <span class="pill crit">A = Accountable</span>
+          <span class="pill blue">C = Consulted</span>
+          <span class="pill amber">I = Informed</span>
+        </div>
+      </div>
+      <div style="overflow-x:auto;" id="raciTable"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><h3>📦 Commercial Deliverable Export Hub</h3><span class="pill">Offline Zero-Dependency</span></div>
+      <div class="grid-3">
+        <button class="btn primary" style="padding:14px; font-size:0.88rem;" onclick="exportCSV()">📊 Export Live CPM Table (.CSV / Excel)</button>
+        <button class="btn blue" style="padding:14px; font-size:0.88rem;" onclick="exportMSProjectXML()">🗂 Export Live MS Project (.XML)</button>
+        <button class="btn" style="padding:14px; font-size:0.88rem;" onclick="exportJSON()">💾 Save Scenario Snapshot (.JSON)</button>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="btn" style="width:100%; padding:11px; font-size:0.86rem;" onclick="window.print()">🖨 Print Full Executive PDF Report</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const BAC = 110000;
+const OH_PER_DAY = 2200; // Indirect campus site overhead per working day
+
+const BASE_TASKS = [
+  { code:"A", title:"Site Survey & Blueprint",   preds:[],         O:2, ML:4, P:6,  dur:4, minDur:2, crashCost:1400, cost:4000,  owner:"Ahmed Mohamed",    risk:"Low",    track:"shared", res:"Project Manager", x:85,  y:235 },
+  { code:"B", title:"Civil & Steel Canopy",      preds:["A"],      O:4, ML:6, P:8,  dur:6, minDur:4, crashCost:1800, cost:12000, owner:"Abdelhakim Nabil", risk:"Medium", track:"p1",     res:"Civil Crew",      x:320, y:80  },
+  { code:"E", title:"Solar PV & Battery",        preds:["B"],      O:3, ML:5, P:7,  dur:5, minDur:3, crashCost:2100, cost:18000, owner:"Bemwa Hany",       risk:"Medium", track:"p1",     res:"Solar PV Team",   x:585, y:80  },
+  { code:"C", title:"MV Transformer & Cable",    preds:["A"],      O:4, ML:7, P:16, dur:8, minDur:5, crashCost:2600, cost:22000, owner:"Amr Mohamed",      risk:"High",   track:"p2",     res:"HV Engineers",    x:320, y:235 },
+  { code:"F", title:"DC Fast-Chargers",          preds:["C"],      O:5, ML:6, P:13, dur:7, minDur:4, crashCost:2900, cost:25000, owner:"Ali Mohamed",      risk:"High",   track:"p2",     res:"EV Specialists",  x:585, y:235 },
+  { code:"D", title:"IoT Meters & Gateway",      preds:["A"],      O:3, ML:4, P:5,  dur:4, minDur:2, crashCost:1100, cost:6000,  owner:"Pesenty Amgad",    risk:"Low",    track:"p3",     res:"IoT Engineer",    x:275, y:390 },
+  { code:"G", title:"AI Load & SUT App",         preds:["D"],      O:2, ML:5, P:8,  dur:5, minDur:3, crashCost:1500, cost:9000,  owner:"Philippe Mounir",  risk:"Medium", track:"p3",     res:"AI / App Dev",    x:480, y:390 },
+  { code:"H", title:"Billing & Cyber Audit",     preds:["G"],      O:2, ML:3, P:4,  dur:3, minDur:2, crashCost:1200, cost:5000,  owner:"Randa Gamal",      risk:"Low",    track:"p3",     res:"Security Audit",  x:685, y:390 },
+  { code:"I", title:"Microgrid Integration",     preds:["E","F","H"],O:2,ML:4,P:6,  dur:4, minDur:2, crashCost:2400, cost:6000,  owner:"Ahmed Mohamed",    risk:"Medium", track:"shared", res:"HV/PV/Dev",       x:865, y:235 },
+  { code:"J", title:"Safety & Campus Launch",    preds:["I"],      O:1, ML:2, P:3,  dur:2, minDur:1, crashCost:1600, cost:3000,  owner:"Ali Mohamed",      risk:"Low",    track:"shared", res:"QA & PM",         x:1035,y:235 },
+];
+
+BASE_TASKS.forEach(t => { t.var = Math.pow((t.P - t.O) / 6, 2); t.crashed = 0; });
+
+const PATHS = [
+  { id:"p1", name:"Path 1: Solar & Civil",   nodes:["A","B","E","I","J"],       color:"#14b8a6" },
+  { id:"p2", name:"Path 2: HV Power",        nodes:["A","C","F","I","J"],       color:"#e11d48" },
+  { id:"p3", name:"Path 3: AI & IoT Tech",   nodes:["A","D","G","H","I","J"],   color:"#3b82f6" },
+];
+
+let tasks = JSON.parse(JSON.stringify(BASE_TASKS));
+let netMode = "full";
+let wbsFilter = "all";
+let selectedCode = "C";
+let crashHistory = [];
+
+// Math helpers
+function erf(x) {
+  const s = x >= 0 ? 1 : -1; x = Math.abs(x);
+  const t = 1/(1 + 0.3275911*x);
+  return s*(1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-x*x));
+}
+function normCdf(z) { return z >= 3.8 ? 1 : (z <= -3.8 ? 0 : 0.5*(1 + erf(z/Math.SQRT2))); }
+
+// Gamma sampler (Marsaglia & Tsang) for TRUE Beta-PERT Monte Carlo!
+function randNorm() {
+  let u=0, v=0; while(!u) u=Math.random(); while(!v) v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function randGamma(a) {
+  if (a < 1) return randGamma(1 + a) * Math.pow(Math.random(), 1/a);
+  const d = a - 1/3, c = 1/Math.sqrt(9*d);
+  while (true) {
+    let x = randNorm(), v = 1 + c*x;
+    if (v <= 0) continue;
+    v = v*v*v;
+    const u = Math.random();
+    if (u < 1 - 0.0331*x*x*x*x) return d*v;
+    if (Math.log(u) < 0.5*x*x + d*(1 - v + Math.log(v))) return d*v;
+  }
+}
+function samplePERT(O, ML, P) {
+  if (P <= O) return O;
+  const lambda = 4;
+  const alpha = 1 + lambda * (ML - O) / (P - O);
+  const beta  = 1 + lambda * (P - ML) / (P - O);
+  const g1 = randGamma(alpha), g2 = randGamma(beta);
+  return O + (g1 / (g1 + g2)) * (P - O);
+}
+
+function computeCPM(list = tasks) {
+  const by = {};
+  list.forEach(t => { t.succs = []; by[t.code] = t; });
+  list.forEach(t => t.preds.forEach(p => by[p].succs.push(t.code)));
+  const order = ["A","B","C","D","E","F","G","H","I","J"];
+  order.forEach(c => {
+    const t = by[c];
+    t.ES = t.preds.length ? Math.max(...t.preds.map(p => by[p].EF)) : 0;
+    t.EF = t.ES + t.dur;
+  });
+  const projDur = Math.max(...list.map(t => t.EF));
+  [...order].reverse().forEach(c => {
+    const t = by[c];
+    t.LF = t.succs.length ? Math.min(...t.succs.map(s => by[s].LS)) : projDur;
+    t.LS = t.LF - t.dur;
+    t.slack = t.LS - t.ES;
+    t.crit = (t.slack === 0);
+  });
+  return { by, projDur };
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'wbs') renderWBS();
+  if (id === 'montecarlo') runMonteCarlo();
+  if (id === 'crashing') renderCrashing();
+  if (id === 'gantt') renderGanttAndHeatmap();
+  if (id === 'evm') renderEVM();
+  if (id === 'raci') renderRACI();
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeIcon').textContent = isDark ? '🌙 Dark' : '☀️ Light';
+  refreshAll();
+  if (document.getElementById('tab-montecarlo').classList.contains('active')) runMonteCarlo();
+  if (document.getElementById('tab-crashing').classList.contains('active')) renderCrashing();
+  if (document.getElementById('tab-evm').classList.contains('active')) renderEVM();
+}
+
+function setNetMode(m) {
+  netMode = m;
+  ['full','fwd','bwd','p1','p2','p3'].forEach(k => document.getElementById('m-' + k).classList.remove('active'));
+  document.getElementById('m-' + m).classList.add('active');
+  refreshAll();
+}
+
+function applyPreset(name) {
+  tasks = JSON.parse(JSON.stringify(BASE_TASKS));
+  crashHistory = [];
+  if (name === 'solar') tasks.find(t => t.code === 'E').dur += 3;
+  if (name === 'app')   tasks.find(t => t.code === 'G').dur += 5;
+  if (name === 'hv')    tasks.find(t => t.code === 'C').dur += 2;
+  buildSliders();
+  refreshAll();
+  renderCrashing();
+}
+
+function buildSliders() {
+  const box = document.getElementById('sliderList');
+  box.innerHTML = tasks.map((t, i) => `
+    <div class="s-item ${t.code===selectedCode?'selected':''}" id="si_${t.code}" onclick="selectNode('${t.code}')">
+      <div class="s-top"><span>${t.code}: ${t.title}</span><span id="slv_${t.code}">${t.dur}d</span></div>
+      <input type="range" min="1" max="16" value="${t.dur}" oninput="onSlider(${i}, this.value)">
+    </div>
+  `).join('');
+}
+
+function onSlider(idx, val) {
+  tasks[idx].dur = parseInt(val, 10);
+  document.getElementById('slv_' + tasks[idx].code).textContent = val + 'd';
+  refreshAll();
+}
+
+function selectNode(code) {
+  selectedCode = code;
+  document.querySelectorAll('.s-item').forEach(e => e.classList.remove('selected'));
+  const el = document.getElementById('si_' + code);
+  if (el) el.classList.add('selected');
+  refreshAll();
+}
+
+function refreshAll() {
+  const { by, projDur } = computeCPM();
+  const seqSum = tasks.reduce((s, t) => s + t.dur, 0);
+  const saved = (((seqSum - projDur) / seqSum) * 100).toFixed(1);
+  const directCost = tasks.reduce((s, t) => s + t.cost + t.crashed * t.crashCost, 0);
+  const dl = parseInt(document.getElementById('dlSlider').value, 10);
+  document.getElementById('dlLbl').textContent = dl;
+
+  let pAll = 1.0, critNames = [];
+  const pHtml = PATHS.map(p => {
+    const d = p.nodes.reduce((s, c) => s + by[c].dur, 0);
+    const v = p.nodes.reduce((s, c) => s + by[c].var, 0);
+    const sig = Math.sqrt(v);
+    const sl = projDur - d;
+    const z = (dl - d) / sig;
+    const pr = normCdf(z);
+    pAll *= pr;
+    if (sl === 0) critNames.push(p.nodes.join('→'));
+    return `<div style="padding:11px 13px; border-radius:10px; margin-bottom:9px; border:1px solid ${sl===0 ? 'var(--coral)' : 'var(--border)'}; background:${sl===0 ? 'var(--coral-soft)' : 'var(--surface2)'}; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:800; font-size:0.86rem; color:${sl===0?'var(--coral)':p.color}">${p.name} ${sl===0?'★ CRITICAL':''}</div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">${p.nodes.join(' → ')} &nbsp;|&nbsp; σ=${sig.toFixed(2)} &nbsp;|&nbsp; Z(${dl})=${z.toFixed(2)} (${(pr*100).toFixed(1)}%)</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:1.05rem; font-weight:900;">${d}d</div>
+        <div style="font-size:0.72rem; color:var(--muted);">Slack: ${sl}d</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('pathsCards').innerHTML = pHtml;
+
+  document.getElementById('kpiDur').textContent = projDur + ' Days';
+  document.getElementById('kpiCrit').textContent = critNames.join(' & ');
+  document.getElementById('kpiSaved').textContent = saved + '%';
+  document.getElementById('kpiProb').textContent = (pAll*100).toFixed(1) + '%';
+  document.getElementById('kpiProbLbl').textContent = `PERT Prob (≤ ${dl}d)`;
+  document.getElementById('kpiCost').textContent = '$' + directCost.toLocaleString();
+
+  tasks.forEach(t => {
+    const si = document.getElementById('si_' + t.code);
+    if (si) si.classList.toggle('crit', t.crit);
+  });
+
+  // Table
+  const ord = ["A","B","C","D","E","F","G","H","I","J"];
+  document.getElementById('cpmBody').innerHTML = ord.map(c => {
+    const t = by[c];
+    return `<tr class="${t.crit ? 'crit-row' : ''}" style="cursor:pointer" onclick="selectNode('${t.code}')">
+      <td>${t.code}</td><td style="text-align:left">${t.title}</td><td>${t.dur}d</td>
+      <td>${t.ES}</td><td>${t.EF}</td>
+      <td>${netMode==='fwd'?'—':t.LS}</td><td>${netMode==='fwd'?'—':t.LF}</td>
+      <td>${netMode==='fwd'?'—':t.slack+'d'}</td><td>${t.crit?'CRIT':'Float'}</td>
+    </tr>`;
+  }).join('');
+
+  // Node Inspector
+  const sn = by[selectedCode];
+  document.getElementById('nodeInspector').innerHTML = `
+    <div class="insp-cell"><div class="lbl">Selected Activity</div><div class="val" style="color:${sn.crit?'var(--coral)':'var(--teal)'}">${sn.code} — ${sn.title}</div></div>
+    <div class="insp-cell"><div class="lbl">Owner / Resource</div><div class="val">${sn.owner}</div></div>
+    <div class="insp-cell"><div class="lbl">PERT (O / ML / P)</div><div class="val">${sn.O} / ${sn.ML} / ${sn.P}d (σ²=${sn.var.toFixed(2)})</div></div>
+    <div class="insp-cell"><div class="lbl">ES–EF / LS–LF</div><div class="val">${sn.ES}–${sn.EF}  /  ${sn.LS}–${sn.LF}</div></div>
+    <div class="insp-cell"><div class="lbl">Total Slack & Cost</div><div class="val">${sn.slack}d  •  $${sn.cost.toLocaleString()}</div></div>
+    <div class="insp-cell"><div class="lbl">Quick Adjust</div>
+      <div style="display:flex; gap:5px; margin-top:2px;">
+        <button class="btn" style="padding:3px 8px;" onclick="adjustNode('${sn.code}', -1)">−1d</button>
+        <button class="btn" style="padding:3px 8px;" onclick="adjustNode('${sn.code}', 1)">+1d</button>
+      </div>
+    </div>
+  `;
+
+  renderNetSVG(by);
+  renderGanttAndHeatmap();
+  if (document.getElementById('tab-wbs').classList.contains('active')) renderWBS();
+}
+
+function adjustNode(code, delta) {
+  const t = tasks.find(x => x.code === code);
+  t.dur = Math.max(1, Math.min(16, t.dur + delta));
+  buildSliders();
+  refreshAll();
+}
+
+function renderNetSVG(by) {
+  const svg = document.getElementById('netSvg');
+  const bw = 148, bh = 90;
+  const hiSet = netMode==='p1' ? new Set(["A","B","E","I","J"]) :
+                netMode==='p2' ? new Set(["A","C","F","I","J"]) :
+                netMode==='p3' ? new Set(["A","D","G","H","I","J"]) : null;
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const nodeBg = isLight ? '#ffffff' : '#132038';
+  const txtMain = isLight ? '#0f172a' : '#f1f5f9';
+  const txtSub = isLight ? '#475569' : '#94a3b8';
+
+  let h = `<defs>
+    <marker id="mC" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#e11d48"/></marker>
+    <marker id="mN" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#64748b"/></marker>
+    <marker id="mH" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#14b8a6"/></marker>
+  </defs>`;
+
+  // Edges
+  tasks.forEach(v => v.preds.forEach(uc => {
+    const u = by[uc];
+    const critEdge = u.crit && v.crit && (u.EF === v.ES) && netMode !== 'fwd';
+    const inHi = hiSet && hiSet.has(uc) && hiSet.has(v.code);
+    let st = '#64748b', sw = 2, mk = 'url(#mN)', op = 1;
+    if (hiSet) {
+      if (inHi) { st = critEdge ? '#e11d48' : '#14b8a6'; sw = 3.4; mk = critEdge ? 'url(#mC)' : 'url(#mH)'; }
+      else op = 0.2;
+    } else if (critEdge) { st = '#e11d48'; sw = 3.2; mk = 'url(#mC)'; }
+    h += `<line x1="${u.x+bw/2}" y1="${u.y}" x2="${v.x-bw/2}" y2="${v.y}" stroke="${st}" stroke-width="${sw}" opacity="${op}" marker-end="${mk}"/>`;
+  }));
+
+  // Dynamic MAX / MIN Callouts
+  if (netMode !== 'bwd') {
+    h += `<g transform="translate(${by.I.x-74},${by.I.y-92})"><rect width="148" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+      <text x="74" y="13" text-anchor="middle" font-size="9.5" font-weight="800" fill="#78350f">MERGE MAX RULE</text>
+      <text x="74" y="26" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">MAX(${by.E.EF},${by.F.EF},${by.H.EF}) = ${by.I.ES}</text></g>`;
+  }
+  if (netMode !== 'fwd') {
+    h += `<g transform="translate(${by.A.x-74},${by.A.y-92})"><rect width="148" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+      <text x="74" y="13" text-anchor="middle" font-size="9.5" font-weight="800" fill="#78350f">BRANCH MIN RULE</text>
+      <text x="74" y="26" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">MIN(${by.B.LS},${by.C.LS},${by.D.LS}) = ${by.A.LF}</text></g>`;
+  }
+
+  tasks.forEach(t => {
+    const x0 = t.x - bw/2, y0 = t.y - bh/2;
+    const isC = t.crit && netMode !== 'fwd';
+    const isSel = t.code === selectedCode;
+    const dim = hiSet && !hiSet.has(t.code);
+    const border = isSel ? '#fbbf24' : (isC ? '#e11d48' : (t.track==='p1' ? '#14b8a6' : (t.track==='p3' ? '#3b82f6' : '#64748b')));
+    const barCol = isC ? '#be123c' : (t.track==='p1' ? '#0f766e' : (t.track==='p3' ? '#1d4ed8' : '#334155'));
+    h += `<g class="node-g" opacity="${dim?0.24:1}" onclick="selectNode('${t.code}')">
+      <rect x="${x0}" y="${y0}" width="${bw}" height="${bh}" rx="9" fill="${nodeBg}" stroke="${border}" stroke-width="${isSel?3.5:(isC?2.6:1.8)}"/>
+      ${netMode!=='bwd' ? `<text x="${x0+9}" y="${y0+16}" font-size="10.5" font-weight="800" fill="${txtMain}">ES:${t.ES}</text>
+      <text x="${x0+bw-9}" y="${y0+16}" text-anchor="end" font-size="10.5" font-weight="800" fill="${txtMain}">EF:${t.EF}</text>` :
+      `<text x="${t.x}" y="${y0+16}" text-anchor="middle" font-size="9.5" fill="${txtSub}">ES/EF hidden</text>`}
+      <rect x="${x0+6}" y="${t.y-18}" width="${bw-12}" height="35" rx="6" fill="${barCol}"/>
+      <text x="${t.x}" y="${t.y-3}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">Act ${t.code} | ${t.dur}d</text>
+      <text x="${t.x}" y="${t.y+11}" text-anchor="middle" font-size="9" fill="#e2e8f0">${t.title}</text>
+      ${netMode!=='fwd' ? `<text x="${x0+9}" y="${y0+bh-8}" font-size="10.5" font-weight="800" fill="${isC?'#fb7185':txtSub}">LS:${t.LS}</text>
+      <text x="${x0+bw-9}" y="${y0+bh-8}" text-anchor="end" font-size="10.5" font-weight="800" fill="${isC?'#fb7185':txtSub}">LF:${t.LF}</text>
+      <rect x="${t.x-42}" y="${y0+bh+4}" width="84" height="17" rx="4" fill="${isC?'#ffe4e6':'#1e293b'}" stroke="${border}" stroke-width="1"/>
+      <text x="${t.x}" y="${y0+bh+15.5}" text-anchor="middle" font-size="9" font-weight="800" fill="${isC?'#be123c':'#f1f5f9'}">${t.slack===0?'SLK:0 (CRIT)':'Slack: '+t.slack+'d'}</text>` :
+      `<text x="${t.x}" y="${y0+bh-8}" text-anchor="middle" font-size="9.5" fill="${txtSub}">LS/LF pending</text>`}
+    </g>`;
+  });
+  svg.innerHTML = h;
+}
+
+// ==================== INTERACTIVE WBS HIERARCHY ====================
+const WBS_PHASES = [
+  { id:"1.0", name:"1.0 Initiation & Design",  sub:"Shared Start",       cls:"shared", codes:["A"],          wpPrefix:"1", milestone:"◆ M1: Engineering Design Freeze (Day 4)" },
+  { id:"2.0", name:"2.0 Solar & Civil",        sub:"Path 1 (Parallel)",  cls:"p1",     codes:["B","E"],      wpPrefix:"2", milestone:null },
+  { id:"3.0", name:"3.0 HV Grid & Chargers",   sub:"Path 2 (Critical)",  cls:"crit",   codes:["C","F"],      wpPrefix:"3", milestone:null },
+  { id:"4.0", name:"4.0 AI, IoT & Cyber",      sub:"Path 3 (Parallel)",  cls:"p3",     codes:["D","G","H"],  wpPrefix:"4", milestone:null },
+  { id:"5.0", name:"5.0 Commissioning",        sub:"Shared Integration", cls:"shared", codes:["I","J"],      wpPrefix:"5", milestone:"◆ M2: Campus Launch Sign-Off (Day 25)" },
+];
+
+function setWbsFilter(f) {
+  wbsFilter = f;
+  ['all','crit','par'].forEach(k => document.getElementById('wbs-' + k).classList.remove('active'));
+  document.getElementById('wbs-' + f).classList.add('active');
+  renderWBS();
+}
+
+function selectWbsNode(code) {
+  selectNode(code);
+  renderWBS();
+}
+
+function renderWBS() {
+  const { by, projDur } = computeCPM();
+  const totalCost = tasks.reduce((s, t) => s + t.cost + t.crashed * t.crashCost, 0);
+
+  let html = `
+    <div class="wbs-root">
+      <h4>0.0 SUT Solar-AI EV Fast-Charging Microgrid Station</h4>
+      <div class="wbs-meta">5 WBS Phases &nbsp;•&nbsp; 10 Work Packages &nbsp;•&nbsp; ${projDur} Working Days &nbsp;•&nbsp; $${totalCost.toLocaleString()} Baseline</div>
+    </div>
+    <div class="wbs-stem"></div>
+    <div class="wbs-grid">
+  `;
+
+  let tblRows = "";
+  WBS_PHASES.forEach(ph => {
+    const phTasks = ph.codes.map(c => by[c]);
+    const phDur = phTasks.reduce((s, t) => s + t.dur, 0);
+    const phCost = phTasks.reduce((s, t) => s + t.cost + t.crashed * t.crashCost, 0);
+    const phPct = ((phCost / totalCost) * 100).toFixed(1);
+    const hasCrit = phTasks.some(t => t.crit);
+
+    html += `<div class="wbs-phase">
+      <div class="wbs-ph-box ${hasCrit && ph.cls === 'crit' ? 'crit' : ph.cls}">
+        <div class="wbs-ph-title">${ph.name}</div>
+        <div class="wbs-ph-sub">${ph.sub} • ${phDur}d • $${(phCost/1000).toFixed(0)}k (${phPct}%)</div>
+      </div>`;
+
+    phTasks.forEach((t, idx) => {
+      const wpCode = `${ph.wpPrefix}.${idx + 1}`;
+      const tCost = t.cost + t.crashed * t.crashCost;
+      const dimmed = (wbsFilter === 'crit' && !t.crit) || (wbsFilter === 'par' && !['p1','p2','p3'].includes(t.track));
+      const cls = t.crit ? 'crit' : t.track;
+      const isSel = t.code === selectedCode;
+      html += `
+        <div class="wbs-wp ${cls} ${isSel ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}" onclick="selectWbsNode('${t.code}')">
+          <div class="wbs-wp-top">
+            <span>WBS ${wpCode} • Act ${t.code}</span>
+            <span style="color:${t.crit ? 'var(--coral)' : 'var(--teal)'}">${t.crit ? 'CRIT' : 'SLK ' + t.slack + 'd'}</span>
+          </div>
+          <div class="wbs-wp-name">${t.title}</div>
+          <div class="wbs-wp-bot">
+            <span>⏱ ${t.dur}d [${t.ES}–${t.EF}]</span>
+            <span>💵 $${tCost.toLocaleString()}</span>
+          </div>
+        </div>`;
+    });
+
+    if (ph.milestone) {
+      const msTxt = ph.id === '1.0' ? `◆ M1: Design Freeze (Day ${by.A.EF})` : `◆ M2: Campus Launch (Day ${projDur})`;
+      html += `<div class="wbs-ms">${msTxt}</div>`;
+    }
+    html += `</div>`;
+
+    tblRows += `
+      <tr class="${hasCrit && ph.cls === 'crit' ? 'crit-row' : ''}">
+        <td style="text-align:left; font-weight:800;">${ph.name}</td>
+        <td>${ph.codes.join(', ')}</td>
+        <td>${phDur}d</td>
+        <td>$${phCost.toLocaleString()}</td>
+        <td>${phPct}%</td>
+        <td>${hasCrit ? 'Contains Critical Path' : 'Parallel Float Buffer'}</td>
+      </tr>`;
+  });
+
+  html += `</div>`;
+  document.getElementById('wbsTree').innerHTML = html;
+
+  const sn = by[selectedCode];
+  const snPhase = WBS_PHASES.find(p => p.codes.includes(sn.code));
+  const snWp = `${snPhase.wpPrefix}.${snPhase.codes.indexOf(sn.code) + 1}`;
+  document.getElementById('wbsInspector').innerHTML = `
+    <div class="insp-cell"><div class="lbl">Selected WBS Package</div><div class="val" style="color:${sn.crit?'var(--coral)':'var(--teal)'}">WBS ${snWp} (${sn.code}) — ${sn.title}</div></div>
+    <div class="insp-cell"><div class="lbl">WBS Phase</div><div class="val">${snPhase.name}</div></div>
+    <div class="insp-cell"><div class="lbl">Team Owner</div><div class="val">${sn.owner}</div></div>
+    <div class="insp-cell"><div class="lbl">PERT (O / ML / P)</div><div class="val">${sn.O} / ${sn.ML} / ${sn.P}d (σ²=${sn.var.toFixed(2)})</div></div>
+    <div class="insp-cell"><div class="lbl">Schedule & Slack</div><div class="val">Day ${sn.ES}–${sn.EF} • ${sn.slack}d Slack</div></div>
+    <div class="insp-cell"><div class="lbl">Live Adjust</div>
+      <div style="display:flex; gap:5px; margin-top:2px;">
+        <button class="btn" style="padding:3px 8px;" onclick="adjustNode('${sn.code}', -1); renderWBS();">−1d</button>
+        <button class="btn" style="padding:3px 8px;" onclick="adjustNode('${sn.code}', 1); renderWBS();">+1d</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('wbsSummaryTable').innerHTML = `
+    <table>
+      <thead><tr><th style="text-align:left">WBS Phase</th><th>Work Packages</th><th>Sum Duration</th><th>Phase Budget</th><th>% of BAC</th><th>Schedule Role</th></tr></thead>
+      <tbody>${tblRows}</tbody>
+    </table>
+  `;
+}
+
+// ==================== MONTE CARLO ENGINE ====================
+function runMonteCarlo() {
+  const N = parseInt(document.getElementById('mcRuns').value, 10);
+  const results = new Array(N);
+  const critCount = {};
+  tasks.forEach(t => critCount[t.code] = 0);
+
+  for (let i = 0; i < N; i++) {
+    const d = {};
+    tasks.forEach(t => {
+      // Scale O/ML/P gently if user dragged slider away from baseline
+      const shift = t.dur - BASE_TASKS.find(b => b.code===t.code).dur;
+      d[t.code] = Math.max(0.5, samplePERT(Math.max(0.5, t.O + shift), Math.max(0.5, t.ML + shift), Math.max(0.5, t.P + shift)));
+    });
+    const p1 = d.A + d.B + d.E + d.I + d.J;
+    const p2 = d.A + d.C + d.F + d.I + d.J;
+    const p3 = d.A + d.D + d.G + d.H + d.I + d.J;
+    const mx = Math.max(p1, p2, p3);
+    results[i] = mx;
+    critCount.A++; critCount.I++; critCount.J++;
+    if (p1 >= mx - 1e-6) { critCount.B++; critCount.E++; }
+    if (p2 >= mx - 1e-6) { critCount.C++; critCount.F++; }
+    if (p3 >= mx - 1e-6) { critCount.D++; critCount.G++; critCount.H++; }
+  }
+  results.sort((a, b) => a - b);
+  const p50 = results[Math.floor(N*0.50)];
+  const p80 = results[Math.floor(N*0.80)];
+  const p90 = results[Math.floor(N*0.90)];
+  const dl = parseInt(document.getElementById('dlSlider').value, 10);
+  const mcProbDl = (results.filter(v => v <= dl).length / N) * 100;
+
+  document.getElementById('mcP50').textContent = p50.toFixed(1) + 'd';
+  document.getElementById('mcP80').textContent = p80.toFixed(1) + 'd';
+  document.getElementById('mcP90').textContent = p90.toFixed(1) + 'd';
+  document.getElementById('mcCompare').innerHTML = `At <b>${dl} days</b>: Monte Carlo Probability = <b style="color:var(--teal)">${mcProbDl.toFixed(1)}%</b> (${N.toLocaleString()} Beta-PERT runs). Notice how asymmetric risk skews P90 higher than deterministic CPM!`;
+
+  // Criticality Index Bars
+  const ciSorted = [...tasks].sort((a, b) => critCount[b.code] - critCount[a.code]);
+  document.getElementById('ciBars').innerHTML = ciSorted.map(t => {
+    const pct = (critCount[t.code] / N) * 100;
+    const col = pct >= 60 ? '#e11d48' : (pct >= 15 ? '#f59e0b' : '#14b8a6');
+    return `<div class="ci-row">
+      <div class="ci-name">${t.code}: ${t.title}</div>
+      <div class="ci-track"><div class="ci-fill" style="width:${pct}%; background:${col}"></div></div>
+      <div class="ci-pct" style="color:${col}">${pct.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  // Draw Histogram + S-Curve Canvas
+  const canvas = document.getElementById('mcCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  ctx.clearRect(0, 0, W, H);
+  const minX = Math.floor(results[0]), maxX = Math.ceil(results[N-1]);
+  const bins = 24, bw = (maxX - minX) / bins || 1;
+  const counts = new Array(bins).fill(0);
+  results.forEach(v => { const b = Math.min(bins-1, Math.floor((v - minX)/bw)); counts[b]++; });
+  const maxC = Math.max(...counts);
+  const padL = 44, padR = 40, padT = 22, padB = 34;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  ctx.strokeStyle = isLight ? '#cbd5e1' : 'rgba(148,163,184,0.22)';
+  ctx.lineWidth = 1;
+  for (let g=0; g<=4; g++) { const y = padT + ph*(g/4); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W-padR, y); ctx.stroke(); }
+
+  // Bars
+  counts.forEach((c, i) => {
+    const x = padL + (i/bins)*pw;
+    const h = (c/maxC)*ph;
+    const valMid = minX + (i+0.5)*bw;
+    ctx.fillStyle = valMid <= dl ? 'rgba(20,184,166,0.72)' : 'rgba(225,29,72,0.62)';
+    ctx.fillRect(x+1, padT + ph - h, (pw/bins)-2, h);
+  });
+
+  // Cumulative S-Curve
+  ctx.beginPath(); ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.6;
+  let cum = 0;
+  counts.forEach((c, i) => {
+    cum += c / N;
+    const x = padL + ((i+0.5)/bins)*pw;
+    const y = padT + ph - cum*ph;
+    if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // P80 & P90 markers
+  [[p50,'#14b8a6','P50'],[p80,'#3b82f6','P80'],[p90,'#e11d48','P90']].forEach(([val,col,lbl]) => {
+    const x = padL + ((val - minX)/(maxX - minX))*pw;
+    ctx.strokeStyle = col; ctx.setLineDash([4,3]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT+ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.font = 'bold 10px Segoe UI'; ctx.fillText(lbl, x-10, padT-6);
+  });
+
+  // Axes labels
+  ctx.fillStyle = isLight ? '#334155' : '#94a3b8'; ctx.font = '11px Segoe UI';
+  for (let k=0; k<=5; k++) {
+    const v = minX + (maxX-minX)*(k/5);
+    ctx.fillText(v.toFixed(0)+'d', padL + pw*(k/5) - 8, H - 10);
+  }
+  ctx.fillText('100%', W-padR+4, padT+6); ctx.fillText('0%', W-padR+4, padT+ph+4);
+}
+
+// ==================== CRASHING OPTIMIZER ====================
+function calcDirectCost() { return tasks.reduce((s, t) => s + t.cost + t.crashed * t.crashCost, 0); }
+
+function autoCrashOneDay() {
+  const { by, projDur } = computeCPM();
+  const crashableCrit = tasks.filter(t => t.crit && t.dur > t.minDur);
+  if (!crashableCrit.length) {
+    document.getElementById('crashLog').innerHTML = `<b style="color:var(--coral)">Maximum crash limit reached!</b> All critical tasks are at minimum duration.`;
+    return;
+  }
+  crashableCrit.sort((a, b) => a.crashCost - b.crashCost);
+  const pick = crashableCrit[0];
+  pick.dur -= 1;
+  pick.crashed += 1;
+  const after = computeCPM();
+  const dc = calcDirectCost();
+  crashHistory.push({ dur: after.projDur, direct: dc, total: dc + after.projDur * OH_PER_DAY, task: pick.code });
+  document.getElementById('crashLog').innerHTML = `Crashed <b>${pick.code} (${pick.title})</b> by 1d for <b>+$${pick.crashCost.toLocaleString()}</b> → New Duration: <b>${after.projDur}d</b>`;
+  buildSliders(); refreshAll(); renderCrashing();
+}
+
+function crashTask(code) {
+  const t = tasks.find(x => x.code === code);
+  if (!t || t.dur <= t.minDur) return;
+  t.dur -= 1; t.crashed += 1;
+  const after = computeCPM();
+  const dc = calcDirectCost();
+  crashHistory.push({ dur: after.projDur, direct: dc, total: dc + after.projDur * OH_PER_DAY, task: t.code });
+  buildSliders(); refreshAll(); renderCrashing();
+}
+
+function resetCrashes() {
+  tasks = JSON.parse(JSON.stringify(BASE_TASKS));
+  crashHistory = [];
+  document.getElementById('crashLog').innerHTML = `Reset to baseline (25 days, $110,000 direct cost).`;
+  buildSliders(); refreshAll(); renderCrashing();
+}
+
+function computeFullCrashCurve() {
+  const sim = JSON.parse(JSON.stringify(BASE_TASKS));
+  const curve = [];
+  const calcDC = arr => arr.reduce((s, t) => s + t.cost + t.crashed * t.crashCost, 0);
+  while (true) {
+    const res = computeCPM(sim);
+    const dc = calcDC(sim);
+    curve.push({ dur: res.projDur, direct: dc, total: dc + res.projDur * OH_PER_DAY });
+    const crit = sim.filter(t => t.crit && t.dur > t.minDur);
+    if (!crit.length) break;
+    crit.sort((a, b) => a.crashCost - b.crashCost);
+    crit[0].dur -= 1;
+    crit[0].crashed += 1;
+  }
+  return curve;
+}
+
+function renderCrashing() {
+  const { projDur } = computeCPM();
+  const dc = calcDirectCost();
+  const tc = dc + projDur * OH_PER_DAY;
+  document.getElementById('crDur').textContent = projDur + 'd';
+  document.getElementById('crDirect').textContent = '$' + dc.toLocaleString();
+  document.getElementById('crTotal').textContent = '$' + tc.toLocaleString();
+
+  document.getElementById('crashBody').innerHTML = tasks.map(t => `
+    <tr class="${t.crit?'crit-row':''}">
+      <td>${t.code}</td><td style="text-align:left">${t.title}</td>
+      <td>${t.dur}d / ${t.minDur}d</td><td>$${t.crashCost.toLocaleString()}</td>
+      <td>${t.crashed}d</td>
+      <td><button class="btn" style="padding:3px 9px;" ${t.dur<=t.minDur?'disabled':''} onclick="crashTask('${t.code}')">−1d</button></td>
+    </tr>
+  `).join('');
+
+  // Draw Complete Time-Cost Tradeoff Curve (25d -> min) + Highlight Optimal & Current Point
+  const canvas = document.getElementById('crashCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  ctx.clearRect(0, 0, W, H);
+
+  const pts = computeFullCrashCurve().sort((a, b) => a.dur - b.dur);
+  const optPt = pts.reduce((best, p) => p.total < best.total ? p : best, pts[0]);
+  const minD = Math.min(pts[0].dur, projDur), maxD = Math.max(pts[pts.length - 1].dur, projDur);
+  const maxCost = Math.max(175000, tc + 6000, ...pts.map(p => p.total)) + 4000;
+  const minCost = 95000;
+  const padL = 56, padR = 22, padT = 28, padB = 32, pw = W - padL - padR, ph = H - padT - padB;
+
+  const px = d => padL + ((d - minD) / (maxD - minD || 1)) * pw;
+  const py = c => padT + ph - ((c - minCost) / (maxCost - minCost)) * ph;
+
+  ctx.strokeStyle = isLight ? '#cbd5e1' : 'rgba(148,163,184,0.22)';
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + ph * (g / 4);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+  }
+
+  // Direct cost curve
+  ctx.beginPath(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 2.5;
+  pts.forEach((p, i) => { if (i === 0) ctx.moveTo(px(p.dur), py(p.direct)); else ctx.lineTo(px(p.dur), py(p.direct)); });
+  ctx.stroke();
+
+  // Total cost curve
+  ctx.beginPath(); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2.8;
+  pts.forEach((p, i) => { if (i === 0) ctx.moveTo(px(p.dur), py(p.total)); else ctx.lineTo(px(p.dur), py(p.total)); });
+  ctx.stroke();
+
+  // Dots
+  pts.forEach(p => {
+    ctx.fillStyle = '#14b8a6'; ctx.beginPath(); ctx.arc(px(p.dur), py(p.direct), 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.arc(px(p.dur), py(p.total), 4.0, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Optimal 22d Marker (Gold)
+  ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(px(optPt.dur), py(optPt.total), 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = isLight ? '#b45309' : '#fbbf24'; ctx.font = 'bold 11px Segoe UI';
+  ctx.fillText(`★ Optimal ${optPt.dur}d ($${(optPt.total / 1000).toFixed(1)}k)`, px(optPt.dur) - 52, py(optPt.total) - 12);
+
+  // Current live position ring
+  ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(px(projDur), py(tc), 10, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = isLight ? '#334155' : '#94a3b8'; ctx.font = 'bold 11px Segoe UI';
+  ctx.fillText('Total Cost (Direct + OH)', padL + 8, padT + 14);
+  ctx.fillStyle = '#14b8a6'; ctx.fillText('Direct Cost', padL + 162, padT + 14);
+  ctx.fillStyle = '#60a5fa'; ctx.fillText('◯ Current', padL + 245, padT + 14);
+  ctx.fillStyle = isLight ? '#334155' : '#94a3b8';
+  for (let d = minD; d <= maxD; d++) ctx.fillText(d + 'd', px(d) - 8, H - 10);
+  ctx.fillText('$' + Math.round(maxCost / 1000) + 'k', 8, padT + 6);
+  ctx.fillText('$' + Math.round(minCost / 1000) + 'k', 8, padT + ph + 4);
+}
+
+// ==================== GANTT & RESOURCE HEATMAP ====================
+function renderGanttAndHeatmap() {
+  const { by, projDur } = computeCPM();
+  const stDay = parseInt(document.getElementById('stLineSlider').value, 10);
+  document.getElementById('stLineLbl').textContent = stDay;
+  const stPct = Math.min(100, (stDay / projDur) * 100);
+  const ord = ["A","B","E","C","F","D","G","H","I","J"];
+
+  document.getElementById('ganttChart').innerHTML = ord.map(c => {
+    const t = by[c];
+    const l = (t.ES/projDur)*100, w = (t.dur/projDur)*100, sl = (t.slack/projDur)*100;
+    const col = t.crit ? '#e11d48' : (t.track==='p1' ? '#0d9488' : '#2563eb');
+    return `<div class="gantt-row">
+      <div class="gantt-lbl">${t.code}: ${t.title}</div>
+      <div class="gantt-track">
+        <div class="status-line" style="left:${stPct}%"></div>
+        ${t.slack>0 ? `<div class="gantt-slack" style="left:${l+w}%; width:${sl}%"></div>` : ''}
+        <div class="gantt-bar" style="left:${l}%; width:${w}%; background:${col}">${t.dur}d [${t.ES}–${t.EF}]</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Resource Heatmap (Weeks 1..5) — Real 8 SUT Team Members
+  const crews = [
+    "Ahmed Mohamed (PM / A, I)",
+    "Bemwa Hany (Solar / E)",
+    "Abdelhakim Nabil (Civil / B)",
+    "Amr Mohamed (HV / C)",
+    "Randa Gamal (Cyber / H)",
+    "Ali Mohamed (EV & QA / F, J)",
+    "Philippe Mounir (AI / G)",
+    "Pesenty Amgad (IoT / D)"
+  ];
+  const mapTask = {
+    "Ahmed Mohamed (PM / A, I)":    ["A","I"],
+    "Bemwa Hany (Solar / E)":       ["E"],
+    "Abdelhakim Nabil (Civil / B)": ["B"],
+    "Amr Mohamed (HV / C)":         ["C"],
+    "Randa Gamal (Cyber / H)":      ["H"],
+    "Ali Mohamed (EV & QA / F, J)": ["F","J"],
+    "Philippe Mounir (AI / G)":     ["G"],
+    "Pesenty Amgad (IoT / D)":      ["D"]
+  };
+  const totalWeeks = Math.max(5, Math.ceil(projDur / 5));
+  let html = `<table><thead><tr><th style="text-align:left">Team Member & Assigned Scope</th>`;
+  for (let wk = 0; wk < totalWeeks; wk++) html += `<th>Week ${wk + 1} (d${wk * 5 + 1}–${wk * 5 + 5})</th>`;
+  html += `</tr></thead><tbody>`;
+  crews.forEach(cr => {
+    html += `<tr><td style="text-align:left; font-weight:800;">${cr}</td>`;
+    for (let wk = 0; wk < totalWeeks; wk++) {
+      const wS = wk * 5, wE = wS + 5;
+      let days = 0;
+      mapTask[cr].forEach(tc => {
+        const t = by[tc];
+        days += Math.max(0, Math.min(wE, t.EF) - Math.max(wS, t.ES));
+      });
+      const pct = Math.min(100, Math.round((days / 5) * 100));
+      const bg = pct === 0 ? 'transparent' : (pct >= 80 ? 'rgba(225,29,72,0.30)' : (pct >= 40 ? 'rgba(20,184,166,0.28)' : 'rgba(59,130,246,0.22)'));
+      html += `<td><div class="hm-cell" style="background:${bg}">${pct}% (${days.toFixed(0)}d)</div></td>`;
+    }
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  document.getElementById('heatmapBox').innerHTML = html;
+}
+
+// ==================== EVM COCKPIT ====================
+function renderEVM() {
+  const day = parseInt(document.getElementById('evDay').value, 10);
+  const pPct = parseInt(document.getElementById('evP').value, 10);
+  const aPct = parseInt(document.getElementById('evA').value, 10);
+  const AC = parseInt(document.getElementById('evAC').value, 10);
+  const ETC = parseInt(document.getElementById('evETC').value, 10);
+
+  document.getElementById('evDayVal').textContent = 'Day ' + day;
+  document.getElementById('evPVal').textContent = pPct + '%';
+  document.getElementById('evAVal').textContent = aPct + '%';
+  document.getElementById('evACVal').textContent = '$' + AC.toLocaleString();
+  document.getElementById('evETCVal').textContent = '$' + ETC.toLocaleString();
+
+  const PV = BAC * (pPct/100);
+  const EV = BAC * (aPct/100);
+  const SV = aPct - pPct;
+  const SPI = aPct / pPct;
+  const CV = EV - AC;
+  const CPI = EV / AC;
+  const remBudget = BAC - AC;
+  const TCPI = remBudget > 0 ? ETC / remBudget : 9.99;
+  const EAC = BAC / CPI;
+
+  document.getElementById('evmSPI').textContent = SPI.toFixed(2);
+  document.getElementById('evmSV').textContent = `SV = ${SV>=0?'+':''}${SV}%`;
+  document.getElementById('evmCPI').textContent = CPI.toFixed(2);
+  document.getElementById('evmCV').textContent = `CV = ${CV>=0?'+':''}$${Math.round(CV).toLocaleString()}`;
+  document.getElementById('evmTCPI').textContent = TCPI.toFixed(2);
+  document.getElementById('evmEAC').textContent = `EAC = $${Math.round(EAC).toLocaleString()}`;
+
+  const badge = document.getElementById('evmBadge');
+  if (SPI >= 1 && CPI >= 1) { badge.textContent = 'AHEAD & UNDER BUDGET'; badge.className = 'pill'; }
+  else if (SPI < 1 && CPI < 1) { badge.textContent = 'BEHIND & OVER BUDGET'; badge.className = 'pill crit'; }
+  else { badge.textContent = 'WATCH — MIXED VARIANCE'; badge.className = 'pill amber'; }
+
+  document.getElementById('evmSummary').innerHTML = `
+    <b>PV:</b> $${Math.round(PV).toLocaleString()} &nbsp;|&nbsp; <b>EV:</b> $${Math.round(EV).toLocaleString()} &nbsp;|&nbsp; <b>AC:</b> $${AC.toLocaleString()}<br>
+    <b>Remaining Budget (BAC−AC):</b> $${remBudget.toLocaleString()} &nbsp;|&nbsp; <b>VAC (BAC−EAC):</b> $${Math.round(BAC-EAC).toLocaleString()}
+  `;
+
+  // S-Curve Canvas
+  const canvas = document.getElementById('evmCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  ctx.clearRect(0, 0, W, H);
+  const padL=60, padR=24, padT=26, padB=34, pw=W-padL-padR, ph=H-padT-padB;
+  const maxVal = Math.max(130000, AC*1.15, EAC*1.05);
+  const px = d => padL + (d/25)*pw;
+  const py = v => padT + ph - (v/maxVal)*ph;
+
+  ctx.strokeStyle = isLight ? '#cbd5e1' : 'rgba(148,163,184,0.22)';
+  for (let g=0; g<=4; g++) { const y = padT + ph*(g/4); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W-padR, y); ctx.stroke(); }
+
+  // Planned S-Curve
+  ctx.beginPath(); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5; ctx.setLineDash([5,4]);
+  for (let d=0; d<=25; d++) {
+    const t = d/25;
+    const val = BAC * (3*t*t - 2*t*t*t);
+    if (d===0) ctx.moveTo(px(d),py(val)); else ctx.lineTo(px(d),py(val));
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // EV curve up to status day
+  ctx.beginPath(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 3;
+  ctx.moveTo(px(0), py(0)); ctx.quadraticCurveTo(px(day*0.5), py(EV*0.35), px(day), py(EV)); ctx.stroke();
+
+  // AC curve up to status day
+  ctx.beginPath(); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3;
+  ctx.moveTo(px(0), py(0)); ctx.quadraticCurveTo(px(day*0.5), py(AC*0.4), px(day), py(AC)); ctx.stroke();
+
+  // Dots
+  ctx.fillStyle='#14b8a6'; ctx.beginPath(); ctx.arc(px(day), py(EV), 5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#e11d48'; ctx.beginPath(); ctx.arc(px(day), py(AC), 5, 0, Math.PI*2); ctx.fill();
+
+  ctx.fillStyle = isLight ? '#334155' : '#94a3b8'; ctx.font = 'bold 11px Segoe UI';
+  ctx.fillText('PV (Baseline)', padL+12, padT+14);
+  ctx.fillStyle='#14b8a6'; ctx.fillText('EV (Earned)', padL+110, padT+14);
+  ctx.fillStyle='#e11d48'; ctx.fillText('AC (Actual)', padL+200, padT+14);
+  for (let d=0; d<=25; d+=5) ctx.fillStyle = isLight ? '#334155' : '#94a3b8', ctx.fillText('Day '+d, px(d)-16, H-10);
+  ctx.fillText('$'+Math.round(maxVal/1000)+'k', 8, padT+6); ctx.fillText('$0', 22, padT+ph+4);
+}
+
+// ==================== RACI MATRIX ====================
+function renderRACI() {
+  const members = ["Ahmed M.","Bemwa H.","Abdelhakim N.","Amr M.","Randa G.","Ali M.","Philippe M.","Pesenty A."];
+  const rows = [
+    ["1.0 Charter, Stakeholders & Scope", ["A/R","R","C","I","I","I","I","C"]],
+    ["2.0 3-Point PERT & AON Network",    ["A","R","R","C","I","I","C","I"]],
+    ["3.0 CPM Schedule, Gantt & Prob.",   ["A","C","C","R","C","I","I","I"]],
+    ["4.0 MS Project Execution (.MPP)",   ["A","I","I","C","R","R","I","I"]],
+    ["5.0 EVM Control & Risk / MC (10k)", ["A","C","I","I","I","R","R","C"]],
+    ["6.0 Optimal Crashing & Summary",    ["A","I","I","I","C","C","C","R"]],
+  ];
+  let html = `<table><thead><tr><th style="text-align:left">Project Phase / Deliverable</th>${members.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(([ph, vals]) => {
+    html += `<tr><td style="text-align:left; font-weight:800;">${ph}</td>` +
+      vals.map(v => {
+        const cls = v.includes('A') ? 'raci-A' : (v==='R' ? 'raci-R' : (v==='C' ? 'raci-C' : 'raci-I'));
+        return `<td><span class="raci-badge ${cls}">${v}</span></td>`;
+      }).join('') + `</tr>`;
+  });
+  html += `</tbody></table>`;
+  document.getElementById('raciTable').innerHTML = html;
+}
+
+// ==================== EXPORTS ====================
+function exportCSV() {
+  const { by } = computeCPM();
+  let csv = "Code,Activity,Predecessors,Duration_Days,ES,EF,LS,LF,Total_Slack,Critical,O,ML,P,Variance,Cost_USD,Owner\n";
+  tasks.forEach(t => {
+    const x = by[t.code];
+    csv += `${x.code},"${x.title}","${x.preds.join(' ')}",${x.dur},${x.ES},${x.EF},${x.LS},${x.LF},${x.slack},${x.crit},${x.O},${x.ML},${x.P},${x.var.toFixed(3)},${x.cost},"${x.owner}"\n`;
+  });
+  const blob = new Blob([csv], { type:"text/csv" });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "SUT_EV_Microgrid_CPM_Export.csv"; a.click();
+}
+
+function exportMSProjectXML() {
+  const { by, projDur } = computeCPM();
+  const addWorkDays = (startStr, workDays) => {
+    const dt = new Date(startStr + "T08:00:00");
+    let left = workDays;
+    while (left > 0) {
+      dt.setDate(dt.getDate() + 1);
+      if (dt.getDay() !== 0 && dt.getDay() !== 6) left--;
+    }
+    return dt.toISOString().slice(0, 10);
+  };
+  const baseStart = "2026-12-21";
+  const projFinish = addWorkDays(baseStart, Math.max(0, projDur - 1));
+  const ord = ["A","B","C","D","E","F","G","H","I","J"];
+  const uidMap = {};
+  ord.forEach((c, i) => uidMap[c] = i + 1);
+
+  let tasksXml = `<Task><UID>0</UID><ID>0</ID><Name>SUT Solar-AI EV Fast-Charging Microgrid Station</Name><Type>1</Type><IsNull>0</IsNull><OutlineLevel>0</OutlineLevel><Summary>1</Summary><Critical>1</Critical><Start>${baseStart}T08:00:00</Start><Finish>${projFinish}T17:00:00</Finish><Duration>PT${projDur * 8}H0M0S</Duration><DurationFormat>7</DurationFormat></Task>\n`;
+  ord.forEach((c, idx) => {
+    const t = by[c];
+    const uid = idx + 1;
+    const sDate = addWorkDays(baseStart, t.ES);
+    const fDate = addWorkDays(baseStart, Math.max(t.ES, t.EF - 1));
+    const predsXml = t.preds.map(p => `<PredecessorLink><PredecessorUID>${uidMap[p]}</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`).join("");
+    tasksXml += `<Task><UID>${uid}</UID><ID>${uid}</ID><Name>${t.code} - ${t.title.replace(/&/g, "&amp;")}</Name><Type>0</Type><IsNull>0</IsNull><OutlineLevel>1</OutlineLevel><Summary>0</Summary><Critical>${t.crit ? 1 : 0}</Critical><Start>${sDate}T08:00:00</Start><Finish>${fDate}T17:00:00</Finish><Duration>PT${t.dur * 8}H0M0S</Duration><DurationFormat>7</DurationFormat><Cost>${t.cost + t.crashed * t.crashCost}</Cost>${predsXml}</Task>\n`;
+  });
+
+  const xml = `<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+  <SaveVersion>14</SaveVersion>
+  <Name>SUT Solar-AI EV Fast-Charging Microgrid Station (Live Export)</Name>
+  <ScheduleFromStart>1</ScheduleFromStart>
+  <StartDate>${baseStart}T08:00:00</StartDate>
+  <FinishDate>${projFinish}T17:00:00</FinishDate>
+  <CalendarUID>1</CalendarUID>
+  <MinutesPerDay>480</MinutesPerDay>
+  <MinutesPerWeek>2400</MinutesPerWeek>
+  <DaysPerMonth>20</DaysPerMonth>
+  <NewTasksAreManual>0</NewTasksAreManual>
+  <Calendars><Calendar><UID>1</UID><Name>Standard</Name><IsBaseCalendar>1</IsBaseCalendar><BaseCalendarUID>-1</BaseCalendarUID></Calendar></Calendars>
+  <Tasks>\n${tasksXml}  </Tasks>
+</Project>`;
+  const blob = new Blob([xml], { type: "application/xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "SUT_EV_Microgrid_Live_Export.xml";
+  a.click();
+}
+
+function exportJSON() {
+  const data = { project:"SUT Solar-AI EV Microgrid", exportedAt:new Date().toISOString(), tasks, crashHistory };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "SUT_EV_Scenario_Snapshot.json"; a.click();
+}
+
+// Init
+buildSliders();
+refreshAll();
+renderEVM();
+renderRACI();
+</script>
+</body>
+</html>
